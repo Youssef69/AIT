@@ -9,8 +9,9 @@ const STATUS_STYLES: Record<string, { pill: string; dot: string; label: string }
 
 export function TradingSessionBlock() {
   const { sessions, geo } = useGeoSession();
-  const hasOverlap = sessions.some((s) => s.status === "OVERLAP");
-  const activeSessions = sessions.filter((s) => s.isActive);
+  const safeSessions = Array.isArray(sessions) ? sessions : [];
+  const hasOverlap = safeSessions.some((s) => s.status === "OVERLAP");
+  const activeSessions = safeSessions.filter((s) => s.isActive);
 
   return (
     <div className="rounded-lg border border-red-500/25 bg-[#FF0000]/5 px-3 py-2.5 flex flex-col gap-2">
@@ -32,7 +33,7 @@ export function TradingSessionBlock() {
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        {sessions.map((s) => {
+        {safeSessions.map((s) => {
           const st = STATUS_STYLES[s.status] ?? STATUS_STYLES["CLOSED"];
           return (
             <div
