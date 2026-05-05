@@ -14,3 +14,153 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Analyze a TradingView chart screenshot using Belkhayate method
+ */
+export const analyzeChartBodyTimeframeDefault = `15m`;
+export const analyzeChartBodyModeDefault = `SOLO`;
+
+export const AnalyzeChartBody = zod.object({
+  imageBase64: zod
+    .string()
+    .describe("Base64-encoded image of the TradingView chart"),
+  asset: zod
+    .string()
+    .optional()
+    .describe("Asset name (e.g. GC1!, NQ1!, BTC\/USD)"),
+  timeframe: zod
+    .string()
+    .default(analyzeChartBodyTimeframeDefault)
+    .describe("Chart timeframe (e.g. 15m, 1h)"),
+  mode: zod
+    .enum(["SOLO", "OCTOGONE"])
+    .default(analyzeChartBodyModeDefault)
+    .describe("Analysis mode"),
+});
+
+export const AnalyzeChartResponse = zod.object({
+  signal: zod.enum(["BUY", "SELL", "WAIT", "NO_SIGNAL"]),
+  asset: zod.string().nullish().describe("Asset name"),
+  timeframe: zod.string().nullish().describe("Chart timeframe"),
+  energy: zod.object({
+    state: zod.string().describe("Buyer \/ Seller \/ Absent \/ Acceleration"),
+    intensity: zod.string().describe("Weak \/ Moderate \/ Strong"),
+    divergence: zod.string().describe("Bullish \/ Bearish \/ None"),
+    detail: zod.string().describe("Description of the energy oscillator"),
+  }),
+  direction: zod.object({
+    trend: zod.string().describe("BULLISH \/ BEARISH \/ NEUTRAL"),
+    points: zod.string().describe("Green \/ Red \/ Turning"),
+    bands: zod.string().describe("Expanding \/ Contracting \/ Stable"),
+    springEffect: zod.string().describe("YES \/ NO"),
+  }),
+  pivots: zod.object({
+    currentPrice: zod.string().nullish().describe("Current price level"),
+    nearestPivot: zod
+      .string()
+      .describe("DO \/ RE \/ MI \/ FA \/ SOL \/ LA \/ SI"),
+    pivotType: zod.string().describe("Support \/ Resistance"),
+    nextPivot: zod.string().describe("Next pivot level in trade direction"),
+  }),
+  trade: zod
+    .object({
+      entry: zod.string().optional().describe("Entry level or pivot"),
+      stopLoss: zod.string().optional().describe("Stop loss level"),
+      tp1: zod.string().optional().describe("Take profit 1 level"),
+      tp2: zod.string().optional().describe("Take profit 2 level"),
+    })
+    .nullish(),
+  missingConditions: zod
+    .string()
+    .optional()
+    .describe("Missing conditions for signal confirmation"),
+  synthesis: zod.string().describe("Brief synthesis of the analysis"),
+  rawAnalysis: zod.string().describe("Full raw analysis text from AI"),
+  analyzedAt: zod.coerce.date(),
+  mode: zod.enum(["SOLO", "OCTOGONE"]),
+});
+
+/**
+ * @summary List past analyses
+ */
+export const ListAnalysisHistoryResponseItem = zod.object({
+  id: zod.number(),
+  signal: zod.string(),
+  asset: zod.string().nullish(),
+  timeframe: zod.string().nullish(),
+  synthesis: zod.string(),
+  rawAnalysis: zod.string(),
+  imageBase64: zod.string().nullish(),
+  energyState: zod.string(),
+  directionTrend: zod.string(),
+  nearestPivot: zod.string(),
+  entry: zod.string().nullish(),
+  stopLoss: zod.string().nullish(),
+  tp1: zod.string().nullish(),
+  tp2: zod.string().nullish(),
+  mode: zod.enum(["SOLO", "OCTOGONE"]).optional(),
+  sessionId: zod
+    .string()
+    .nullish()
+    .describe(
+      "Octogone session identifier shared across all markets in one run",
+    ),
+  createdAt: zod.coerce.date(),
+});
+export const ListAnalysisHistoryResponse = zod.array(
+  ListAnalysisHistoryResponseItem,
+);
+
+/**
+ * @summary Get a specific analysis record
+ */
+export const GetAnalysisParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetAnalysisResponse = zod.object({
+  id: zod.number(),
+  signal: zod.string(),
+  asset: zod.string().nullish(),
+  timeframe: zod.string().nullish(),
+  synthesis: zod.string(),
+  rawAnalysis: zod.string(),
+  imageBase64: zod.string().nullish(),
+  energyState: zod.string(),
+  directionTrend: zod.string(),
+  nearestPivot: zod.string(),
+  entry: zod.string().nullish(),
+  stopLoss: zod.string().nullish(),
+  tp1: zod.string().nullish(),
+  tp2: zod.string().nullish(),
+  mode: zod.enum(["SOLO", "OCTOGONE"]).optional(),
+  sessionId: zod
+    .string()
+    .nullish()
+    .describe(
+      "Octogone session identifier shared across all markets in one run",
+    ),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete an analysis record
+ */
+export const DeleteAnalysisParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Get statistics about past analyses
+ */
+export const GetAnalysisStatsResponse = zod.object({
+  total: zod.number(),
+  buySignals: zod.number(),
+  sellSignals: zod.number(),
+  waitSignals: zod.number(),
+  noSignals: zod.number(),
+  todayCount: zod.number(),
+  soloTotal: zod.number(),
+  octogoneTotal: zod.number(),
+});

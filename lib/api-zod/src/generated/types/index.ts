@@ -6,4 +6,17 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./analysisRecord";
+export * from "./analysisRecordMode";
+export * from "./analysisResult";
+export * from "./analysisResultMode";
+export * from "./analysisResultSignal";
+export * from "./analysisStats";
+export * from "./analyzeChartBody";
+export * from "./analyzeChartBodyMode";
+export * from "./apiError";
+export * from "./directionAnalysis";
+export * from "./energyAnalysis";
 export * from "./healthStatus";
+export * from "./pivotsAnalysis";
+export * from "./tradeDetails";

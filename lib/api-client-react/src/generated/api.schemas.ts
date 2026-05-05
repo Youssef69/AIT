@@ -8,3 +8,173 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ApiError {
+  error: string;
+}
+
+/**
+ * Analysis mode
+ */
+export type AnalyzeChartBodyMode =
+  (typeof AnalyzeChartBodyMode)[keyof typeof AnalyzeChartBodyMode];
+
+export const AnalyzeChartBodyMode = {
+  SOLO: "SOLO",
+  OCTOGONE: "OCTOGONE",
+} as const;
+
+export interface AnalyzeChartBody {
+  /** Base64-encoded image of the TradingView chart */
+  imageBase64: string;
+  /** Asset name (e.g. GC1!, NQ1!, BTC/USD) */
+  asset?: string;
+  /** Chart timeframe (e.g. 15m, 1h) */
+  timeframe?: string;
+  /** Analysis mode */
+  mode?: AnalyzeChartBodyMode;
+}
+
+export type AnalysisResultMode =
+  (typeof AnalysisResultMode)[keyof typeof AnalysisResultMode];
+
+export const AnalysisResultMode = {
+  SOLO: "SOLO",
+  OCTOGONE: "OCTOGONE",
+} as const;
+
+export type AnalysisResultSignal =
+  (typeof AnalysisResultSignal)[keyof typeof AnalysisResultSignal];
+
+export const AnalysisResultSignal = {
+  BUY: "BUY",
+  SELL: "SELL",
+  WAIT: "WAIT",
+  NO_SIGNAL: "NO_SIGNAL",
+} as const;
+
+export interface EnergyAnalysis {
+  /** Buyer / Seller / Absent / Acceleration */
+  state: string;
+  /** Weak / Moderate / Strong */
+  intensity: string;
+  /** Bullish / Bearish / None */
+  divergence: string;
+  /** Description of the energy oscillator */
+  detail: string;
+}
+
+export interface DirectionAnalysis {
+  /** BULLISH / BEARISH / NEUTRAL */
+  trend: string;
+  /** Green / Red / Turning */
+  points: string;
+  /** Expanding / Contracting / Stable */
+  bands: string;
+  /** YES / NO */
+  springEffect: string;
+}
+
+export interface PivotsAnalysis {
+  /**
+   * Current price level
+   * @nullable
+   */
+  currentPrice?: string | null;
+  /** DO / RE / MI / FA / SOL / LA / SI */
+  nearestPivot: string;
+  /** Support / Resistance */
+  pivotType: string;
+  /** Next pivot level in trade direction */
+  nextPivot: string;
+}
+
+/**
+ * @nullable
+ */
+export type TradeDetails = {
+  /** Entry level or pivot */
+  entry?: string;
+  /** Stop loss level */
+  stopLoss?: string;
+  /** Take profit 1 level */
+  tp1?: string;
+  /** Take profit 2 level */
+  tp2?: string;
+} | null;
+
+export interface AnalysisResult {
+  signal: AnalysisResultSignal;
+  /**
+   * Asset name
+   * @nullable
+   */
+  asset?: string | null;
+  /**
+   * Chart timeframe
+   * @nullable
+   */
+  timeframe?: string | null;
+  energy: EnergyAnalysis;
+  direction: DirectionAnalysis;
+  pivots: PivotsAnalysis;
+  trade?: TradeDetails | null;
+  /** Missing conditions for signal confirmation */
+  missingConditions?: string;
+  /** Brief synthesis of the analysis */
+  synthesis: string;
+  /** Full raw analysis text from AI */
+  rawAnalysis: string;
+  analyzedAt: string;
+  mode: AnalysisResultMode;
+}
+
+export type AnalysisRecordMode =
+  (typeof AnalysisRecordMode)[keyof typeof AnalysisRecordMode];
+
+export const AnalysisRecordMode = {
+  SOLO: "SOLO",
+  OCTOGONE: "OCTOGONE",
+} as const;
+
+export interface AnalysisRecord {
+  id: number;
+  signal: string;
+  /** @nullable */
+  asset?: string | null;
+  /** @nullable */
+  timeframe?: string | null;
+  synthesis: string;
+  rawAnalysis: string;
+  /** @nullable */
+  imageBase64?: string | null;
+  energyState: string;
+  directionTrend: string;
+  nearestPivot: string;
+  /** @nullable */
+  entry?: string | null;
+  /** @nullable */
+  stopLoss?: string | null;
+  /** @nullable */
+  tp1?: string | null;
+  /** @nullable */
+  tp2?: string | null;
+  mode?: AnalysisRecordMode;
+  /**
+   * Octogone session identifier shared across all markets in one run
+   * @nullable
+   */
+  sessionId?: string | null;
+  createdAt: string;
+}
+
+export interface AnalysisStats {
+  total: number;
+  buySignals: number;
+  sellSignals: number;
+  waitSignals: number;
+  noSignals: number;
+  todayCount: number;
+  soloTotal: number;
+  octogoneTotal: number;
+}

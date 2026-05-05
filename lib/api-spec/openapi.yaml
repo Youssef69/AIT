@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: analysis
+    description: Belkhayate chart analysis operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,104 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /analysis/analyze:
+    post:
+      operationId: analyzeChart
+      tags: [analysis]
+      summary: Analyze a TradingView chart screenshot using Belkhayate method
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeChartBody"
+      responses:
+        "200":
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /analysis/history:
+    get:
+      operationId: listAnalysisHistory
+      tags: [analysis]
+      summary: List past analyses
+      responses:
+        "200":
+          description: List of past analyses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AnalysisRecord"
+
+  /analysis/history/{id}:
+    get:
+      operationId: getAnalysis
+      tags: [analysis]
+      summary: Get a specific analysis record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Analysis record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisRecord"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteAnalysis
+      tags: [analysis]
+      summary: Delete an analysis record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /analysis/stats:
+    get:
+      operationId: getAnalysisStats
+      tags: [analysis]
+      summary: Get statistics about past analyses
+      responses:
+        "200":
+          description: Analysis statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +134,242 @@ components:
       required:
         - status
 
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    AnalyzeChartBody:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+          description: Base64-encoded image of the TradingView chart
+        asset:
+          type: string
+          description: Asset name (e.g. GC1!, NQ1!, BTC/USD)
+        timeframe:
+          type: string
+          description: Chart timeframe (e.g. 15m, 1h)
+          default: "15m"
+        mode:
+          type: string
+          enum: [SOLO, OCTOGONE]
+          description: Analysis mode
+          default: "SOLO"
+      required:
+        - imageBase64
+
+    AnalysisResultMode:
+      type: string
+      enum: [SOLO, OCTOGONE]
+
+    AnalysisResultSignal:
+      type: string
+      enum: [BUY, SELL, WAIT, NO_SIGNAL]
+
+    EnergyAnalysis:
+      type: object
+      properties:
+        state:
+          type: string
+          description: "Buyer / Seller / Absent / Acceleration"
+        intensity:
+          type: string
+          description: "Weak / Moderate / Strong"
+        divergence:
+          type: string
+          description: "Bullish / Bearish / None"
+        detail:
+          type: string
+          description: Description of the energy oscillator
+      required:
+        - state
+        - intensity
+        - divergence
+        - detail
+
+    DirectionAnalysis:
+      type: object
+      properties:
+        trend:
+          type: string
+          description: "BULLISH / BEARISH / NEUTRAL"
+        points:
+          type: string
+          description: "Green / Red / Turning"
+        bands:
+          type: string
+          description: "Expanding / Contracting / Stable"
+        springEffect:
+          type: string
+          description: "YES / NO"
+      required:
+        - trend
+        - points
+        - bands
+        - springEffect
+
+    PivotsAnalysis:
+      type: object
+      properties:
+        currentPrice:
+          type: ["string", "null"]
+          description: Current price level
+        nearestPivot:
+          type: string
+          description: "DO / RE / MI / FA / SOL / LA / SI"
+        pivotType:
+          type: string
+          description: "Support / Resistance"
+        nextPivot:
+          type: string
+          description: Next pivot level in trade direction
+      required:
+        - nearestPivot
+        - pivotType
+        - nextPivot
+
+    TradeDetails:
+      type: ["object", "null"]
+      properties:
+        entry:
+          type: string
+          description: Entry level or pivot
+        stopLoss:
+          type: string
+          description: Stop loss level
+        tp1:
+          type: string
+          description: Take profit 1 level
+        tp2:
+          type: string
+          description: Take profit 2 level
+
+    AnalysisResult:
+      type: object
+      properties:
+        signal:
+          $ref: "#/components/schemas/AnalysisResultSignal"
+        asset:
+          type: ["string", "null"]
+          description: Asset name
+        timeframe:
+          type: ["string", "null"]
+          description: Chart timeframe
+        energy:
+          $ref: "#/components/schemas/EnergyAnalysis"
+        direction:
+          $ref: "#/components/schemas/DirectionAnalysis"
+        pivots:
+          $ref: "#/components/schemas/PivotsAnalysis"
+        trade:
+          $ref: "#/components/schemas/TradeDetails"
+        missingConditions:
+          type: string
+          description: Missing conditions for signal confirmation
+        synthesis:
+          type: string
+          description: Brief synthesis of the analysis
+        rawAnalysis:
+          type: string
+          description: Full raw analysis text from AI
+        analyzedAt:
+          type: string
+          format: date-time
+        mode:
+          $ref: "#/components/schemas/AnalysisResultMode"
+      required:
+        - signal
+        - energy
+        - direction
+        - pivots
+        - synthesis
+        - rawAnalysis
+        - analyzedAt
+        - mode
+
+    AnalysisRecordMode:
+      type: string
+      enum: [SOLO, OCTOGONE]
+
+    AnalysisRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        signal:
+          type: string
+        asset:
+          type: ["string", "null"]
+        timeframe:
+          type: ["string", "null"]
+        synthesis:
+          type: string
+        rawAnalysis:
+          type: string
+        imageBase64:
+          type: ["string", "null"]
+        energyState:
+          type: string
+        directionTrend:
+          type: string
+        nearestPivot:
+          type: string
+        entry:
+          type: ["string", "null"]
+        stopLoss:
+          type: ["string", "null"]
+        tp1:
+          type: ["string", "null"]
+        tp2:
+          type: ["string", "null"]
+        mode:
+          $ref: "#/components/schemas/AnalysisRecordMode"
+        sessionId:
+          type: ["string", "null"]
+          description: Octogone session identifier shared across all markets in one run
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - signal
+        - synthesis
+        - rawAnalysis
+        - energyState
+        - directionTrend
+        - nearestPivot
+        - createdAt
+
+    AnalysisStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        buySignals:
+          type: integer
+        sellSignals:
+          type: integer
+        waitSignals:
+          type: integer
+        noSignals:
+          type: integer
+        todayCount:
+          type: integer
+        soloTotal:
+          type: integer
+        octogoneTotal:
+          type: integer
+      required:
+        - total
+        - buySignals
+        - sellSignals
+        - waitSignals
+        - noSignals
+        - todayCount
+        - soloTotal
+        - octogoneTotal
