@@ -1,1 +1,162 @@
-[]
+[
+  {
+    "id": "a1b2c3d4-0001-4000-8000-000000000001",
+    "position": 1,
+    "filepath": "src/pages/slides/Slide01Title.tsx",
+    "title": "Ortogonex — Belkhayate AI Trader",
+    "description": "Title slide — project name and overview",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0002-4000-8000-000000000002",
+    "position": 2,
+    "filepath": "src/pages/slides/Slide02Glance.tsx",
+    "title": "Project at a Glance",
+    "description": "Key stats: 3 pages, 2 modes, 1 AI model, tech stack",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0003-4000-8000-000000000003",
+    "position": 3,
+    "filepath": "src/pages/slides/Slide03BelkhayateMethod.tsx",
+    "title": "The Belkhayate Method",
+    "description": "3-indicator system: Energy, Direction, Pivots",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0004-4000-8000-000000000004",
+    "position": 4,
+    "filepath": "src/pages/slides/Slide04Energy.tsx",
+    "title": "Energy Indicator",
+    "description": "Belkhayate Energy: histogram, divergences, acceleration",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0005-4000-8000-000000000005",
+    "position": 5,
+    "filepath": "src/pages/slides/Slide05Direction.tsx",
+    "title": "Direction Indicator",
+    "description": "Belkhayate Direction: bands, colored dots, spring effect",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0006-4000-8000-000000000006",
+    "position": 6,
+    "filepath": "src/pages/slides/Slide06Pivots.tsx",
+    "title": "Pivots Indicator",
+    "description": "Belkhayate Pivots: DO→SI scale, entry rules, TP logic",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0007-4000-8000-000000000007",
+    "position": 7,
+    "filepath": "src/pages/slides/Slide07Architecture.tsx",
+    "title": "System Architecture",
+    "description": "Full stack: React+Vite, Express+Drizzle, PostgreSQL, GPT-5.2",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0008-4000-8000-000000000008",
+    "position": 8,
+    "filepath": "src/pages/slides/Slide08Modes.tsx",
+    "title": "Analysis Modes",
+    "description": "SOLO vs OCTOGONE comparison",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0009-4000-8000-000000000009",
+    "position": 9,
+    "filepath": "src/pages/slides/Slide09SoloAlgorithm.tsx",
+    "title": "6-Step Decision Algorithm",
+    "description": "SOLO mode: 6-step Belkhayate decision flow",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0010-4000-8000-000000000010",
+    "position": 10,
+    "filepath": "src/pages/slides/Slide10OctogoneMarkets.tsx",
+    "title": "8 Correlated Markets",
+    "description": "OCTOGONE mode: the 8 markets and their roles",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0011-4000-8000-000000000011",
+    "position": 11,
+    "filepath": "src/pages/slides/Slide11OctogoneLogic.tsx",
+    "title": "7-Step Inter-Market Analysis",
+    "description": "OCTOGONE logic: from local analysis to final trade decision",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0012-4000-8000-000000000012",
+    "position": 12,
+    "filepath": "src/pages/slides/Slide12AIEngine.tsx",
+    "title": "AI Prompting Engine",
+    "description": "GPT-5.2 vision, Replit AI proxy, prompt architecture",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0013-4000-8000-000000000013",
+    "position": 13,
+    "filepath": "src/pages/slides/Slide13BackendAPI.tsx",
+    "title": "Backend API Routes",
+    "description": "REST endpoints and WebSocket handlers",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0014-4000-8000-000000000014",
+    "position": 14,
+    "filepath": "src/pages/slides/Slide14Database.tsx",
+    "title": "Database Schema",
+    "description": "analyses table: all columns, ORM, signal types",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0015-4000-8000-000000000015",
+    "position": 15,
+    "filepath": "src/pages/slides/Slide15Frontend.tsx",
+    "title": "Frontend Pages",
+    "description": "Live, History, Statistics pages and their components",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0016-4000-8000-000000000016",
+    "position": 16,
+    "filepath": "src/pages/slides/Slide16Signals.tsx",
+    "title": "Signal Decision Output",
+    "description": "BUY / SELL / WAIT / NO_SIGNAL: conditions and trade plan",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0017-4000-8000-000000000017",
+    "position": 17,
+    "filepath": "src/pages/slides/Slide17Workflow.tsx",
+    "title": "Full Request Workflow",
+    "description": "End-to-end: user upload → AI → database → response",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0018-4000-8000-000000000018",
+    "position": 18,
+    "filepath": "src/pages/slides/Slide18MonorepoStructure.tsx",
+    "title": "Monorepo Structure",
+    "description": "pnpm workspaces: artifacts, libs, codegen pipeline",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0019-4000-8000-000000000019",
+    "position": 19,
+    "filepath": "src/pages/slides/Slide19KeyFiles.tsx",
+    "title": "Key Source Files",
+    "description": "Reference: backend and frontend key files",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a1b2c3d4-0020-4000-8000-000000000020",
+    "position": 20,
+    "filepath": "src/pages/slides/Slide20Closing.tsx",
+    "title": "Ortogonex — Closing",
+    "description": "Closing slide with project summary",
+    "speakerNotes": ""
+  }
+]

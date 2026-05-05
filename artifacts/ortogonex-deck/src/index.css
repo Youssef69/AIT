@@ -6,33 +6,42 @@
   --color-bg: var(--slide-bg);
   --color-text: var(--slide-text);
   --color-muted: var(--slide-muted);
+  --color-success: var(--slide-success);
+  --color-danger: var(--slide-danger);
+  --color-purple: var(--slide-purple);
+  --color-card: var(--slide-card);
   --font-display: var(--font-display-family);
   --font-body: var(--font-body-family);
+  --font-mono: var(--font-mono-family);
 }
 
 :root {
-  /* Replace these with brand colors */
-  --slide-primary: #4f46e5;
-  --slide-accent: #06b6d4;
-  --slide-bg: #f8fafc;
-  --slide-text: #0f172a;
+  --slide-bg: #070f1c;
+  --slide-primary: #1a5fff;
+  --slide-accent: #3b82f6;
+  --slide-purple: #7c3aed;
+  --slide-success: #10b981;
+  --slide-danger: #ef4444;
+  --slide-text: #e2e8f0;
   --slide-muted: #64748b;
-  --font-display-family: "Inter", system-ui, sans-serif;
-  --font-body-family: "Inter", system-ui, sans-serif;
-  color-scheme: light;
+  --slide-card: #0d1e35;
+  --font-display-family: "Space Grotesk", system-ui, sans-serif;
+  --font-body-family: "DM Sans", system-ui, sans-serif;
+  --font-mono-family: "DM Mono", "Courier New", monospace;
+  color-scheme: dark;
 }
 
-html,
-body,
-#root {
+html, body, #root {
   width: 100%;
   height: 100%;
   margin: 0;
+  background: var(--slide-bg);
 }
 
 body {
   background: var(--slide-bg);
   color: var(--slide-text);
+  font-family: var(--font-body-family);
 }
 
 .slide {

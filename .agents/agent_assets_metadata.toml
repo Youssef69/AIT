@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "VA5OowK0xBsbxg0JU7vjk"
+uri = "file://artifacts/ortogonex-deck/public/hero-trading.png"
+type = "image"
+title = "trading terminal hero dark"
+
+[[generated]]
+id = "V7wydqjtttUkG0fEeHWzy"
+uri = "file://artifacts/ortogonex-deck/public/octogone-bg.png"
+type = "image"
+title = "octogone geometric dark network"
