@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from "react";
-import { Upload, Loader2, AlertCircle, LayoutGrid, Square, X, RefreshCw } from "lucide-react";
+import { Upload, Loader2, AlertCircle, LayoutGrid, Square, X, RefreshCw, Monitor } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SignalBadge } from "@/components/signal-badge";
 import { AnalysisResultCard } from "@/components/analysis-result-card";
@@ -53,6 +53,49 @@ interface OctogoneResult {
   };
 }
 
+async function captureScreenToBase64(): Promise<string> {
+  const stream = await navigator.mediaDevices.getDisplayMedia({
+    video: { displaySurface: "browser" } as MediaTrackConstraints,
+    audio: false,
+  });
+
+  return new Promise((resolve, reject) => {
+    const video = document.createElement("video");
+    video.srcObject = stream;
+    video.muted = true;
+
+    video.onloadeddata = () => {
+      video.play().then(() => {
+        requestAnimationFrame(() => {
+          const canvas = document.createElement("canvas");
+          canvas.width = video.videoWidth || 1920;
+          canvas.height = video.videoHeight || 1080;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            stream.getTracks().forEach((t) => t.stop());
+            reject(new Error("Canvas context unavailable"));
+            return;
+          }
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          stream.getTracks().forEach((t) => t.stop());
+          const dataUrl = canvas.toDataURL("image/png");
+          const base64 = dataUrl.split(",")[1];
+          if (base64) resolve(base64);
+          else reject(new Error("Failed to encode screenshot"));
+        });
+      }).catch((err) => {
+        stream.getTracks().forEach((t) => t.stop());
+        reject(err);
+      });
+    };
+
+    video.onerror = () => {
+      stream.getTracks().forEach((t) => t.stop());
+      reject(new Error("Video stream error"));
+    };
+  });
+}
+
 function DropZone({
   label,
   image,
@@ -65,6 +108,7 @@ function DropZone({
   onClear: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [capturing, setCapturing] = useState(false);
 
   const handleFile = useCallback((file: File) => {
     const reader = new FileReader();
@@ -81,6 +125,20 @@ function DropZone({
     const file = e.dataTransfer.files[0];
     if (file && file.type.startsWith("image/")) handleFile(file);
   }, [handleFile]);
+
+  const handleShareScreen = useCallback(async () => {
+    setCapturing(true);
+    try {
+      const base64 = await captureScreenToBase64();
+      onImage(base64);
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name !== "NotAllowedError") {
+        console.error("Screen capture failed:", err.message);
+      }
+    } finally {
+      setCapturing(false);
+    }
+  }, [onImage]);
 
   return (
     <div className="space-y-2">
@@ -100,28 +158,62 @@ function DropZone({
           </button>
         </div>
       ) : (
-        <div
-          onDrop={handleDrop}
-          onDragOver={(e) => e.preventDefault()}
-          onClick={() => inputRef.current?.click()}
-          className="border-2 border-dashed border-border rounded-lg p-8 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-colors"
-        >
-          <Upload className="w-8 h-8 text-muted-foreground" />
-          <div className="text-sm text-muted-foreground text-center">
-            <span className="text-primary">Click to upload</span> or drag &amp; drop
+        <div className="space-y-2">
+          {/* Share Screen button */}
+          <button
+            onClick={handleShareScreen}
+            disabled={capturing}
+            className={cn(
+              "w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 border-primary/40 bg-primary/5 text-primary text-sm font-medium transition-colors",
+              capturing
+                ? "opacity-60 cursor-wait"
+                : "hover:border-primary/70 hover:bg-primary/10 cursor-pointer"
+            )}
+          >
+            {capturing ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Selecting screen…
+              </>
+            ) : (
+              <>
+                <Monitor className="w-4 h-4" />
+                Share TradingView Screen
+              </>
+            )}
+          </button>
+
+          {/* Divider */}
+          <div className="flex items-center gap-2">
+            <div className="flex-1 h-px bg-border" />
+            <span className="text-xs text-muted-foreground/50 uppercase font-mono">or</span>
+            <div className="flex-1 h-px bg-border" />
           </div>
-          <div className="text-xs text-muted-foreground/60">PNG, JPG, WebP</div>
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) handleFile(file);
-              e.target.value = "";
-            }}
-          />
+
+          {/* Upload zone */}
+          <div
+            onDrop={handleDrop}
+            onDragOver={(e) => e.preventDefault()}
+            onClick={() => inputRef.current?.click()}
+            className="border-2 border-dashed border-border rounded-lg p-6 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-colors"
+          >
+            <Upload className="w-6 h-6 text-muted-foreground" />
+            <div className="text-sm text-muted-foreground text-center">
+              <span className="text-primary">Click to upload</span> or drag &amp; drop
+            </div>
+            <div className="text-xs text-muted-foreground/60">PNG, JPG, WebP</div>
+            <input
+              ref={inputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFile(file);
+                e.target.value = "";
+              }}
+            />
+          </div>
         </div>
       )}
     </div>
@@ -245,7 +337,7 @@ export default function Live() {
       <div>
         <h1 className="text-xl font-bold text-foreground">Live Analysis</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Upload a TradingView chart screenshot with the 3 Belkhayate indicators installed.
+          Share your TradingView screen or upload a chart screenshot with the 3 Belkhayate indicators installed.
         </p>
       </div>
 
@@ -294,10 +386,13 @@ export default function Live() {
               {MARKETS_B.map(m => <span key={m} className="ml-1 text-purple-300">{m}</span>)}
             </div>
           </div>
+          <p className="text-xs text-purple-300/50">
+            Share your screen twice — once for Screen A markets, once for Screen B markets.
+          </p>
         </div>
       )}
 
-      {/* Upload area */}
+      {/* Upload / capture area */}
       <div className={cn("grid gap-4", mode === "OCTOGONE" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 max-w-xl")}>
         <DropZone
           label={mode === "OCTOGONE" ? "Screen A — DX, BTC, ZN, 6J" : "Chart Screenshot"}
