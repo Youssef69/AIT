@@ -1,93 +1,66 @@
 # Ortogonex — Belkhayate AI Trader
 
-## Project Overview
-
 A full-stack AI-powered trading analysis app built entirely in English, using the **Belkhayate 3-indicator method** to analyze TradingView chart screenshots with GPT-4 vision.
 
-## Architecture
+## Run & Operate
 
-### Monorepo Structure (pnpm workspaces)
+- API Server: `pnpm --filter @workspace/api-server run dev`
+- Frontend: `pnpm --filter @workspace/belkhayate-trader run dev`
+- DB push: `pnpm --filter @workspace/db run push`
+- Codegen: `pnpm --filter @workspace/api-spec run codegen`
+- Required env: `DATABASE_URL`, `AI_INTEGRATIONS_OPENAI_BASE_URL`, `AI_INTEGRATIONS_OPENAI_API_KEY`, `SESSION_SECRET`, `PORT`, `BASE_PATH`
+
+## Stack
+
+- **Frontend**: React + Vite + Tailwind + Wouter (port 20412 → proxy `/`)
+- **Backend**: Express 5 + Drizzle ORM + PostgreSQL (port 8080 → proxy `/api`)
+- **AI**: OpenAI `gpt-5.2` vision for chart analysis; `gpt-4o-mini` for news AI commentary
+- **Shared libs**: `@workspace/integrations-openai-ai-server`, `@workspace/api-client-react`, `@workspace/api-zod`
+
+## Where things live
 
 ```
 artifacts/
-  api-server/        — Express 5 + Drizzle ORM backend (port 8080 → proxy /api)
-  belkhayate-trader/ — React + Vite frontend (port 20412 → proxy /)
-lib/
-  api-spec/          — OpenAPI spec + orval codegen config
-  api-zod/           — Generated Zod schemas from OpenAPI spec
-  api-client-react/  — Generated React Query hooks from OpenAPI spec
-  db/                — Drizzle ORM schema + migrations
-  integrations-openai-ai-server/ — OpenAI client (Replit AI integrations proxy)
+  api-server/src/
+    lib/belkhayatePrompt.ts     — SOLO analysis prompt
+    lib/octogonePrompt.ts       — OCTOGONE 8-market prompt
+    lib/newsService.ts          — RSS + AI news analysis (OpenAI gpt-4o-mini)
+    lib/marketStatusUtils.ts    — Market open/closed detection
+    routes/analysis.ts          — SOLO/OCTOGONE/history endpoints
+    routes/news.ts              — GET /api/news-page, POST /api/news-alert-commentary
+  belkhayate-trader/src/
+    pages/live.tsx              — Live analysis (SOLO + OCTOGONE, screen capture)
+    pages/history.tsx           — Past analyses
+    pages/stats.tsx             — Signal statistics dashboard
+    pages/news.tsx              — Market Intelligence (news + AI impact on 8 markets)
+    pages/seasonality.tsx       — Seasonal bias for 8 assets (30–50yr data)
+    components/layout.tsx       — Sidebar nav + TradingSessionBlock
+    components/TradingSessionBlock.tsx — Live session status (Sydney/Tokyo/London/NY)
+    lib/tradingSessionUtils.ts  — Session open/close computation
+    lib/marketStatusUtils.ts    — Market closed detection (frontend)
+    hooks/useGeoSession.ts      — IP-based geo + timezone detection
 ```
 
-### Frontend (React + Vite + Tailwind)
+## Architecture decisions
 
-- **Dark terminal aesthetic**: deep navy background (`222 47% 4%`), primary blue `230 100% 55%`
-- **Routes**: `/live` (default), `/history`, `/stats`
-- **Pages**:
-  - `Live`: SOLO mode (single chart upload) and OCTOGONE mode (two screenshots, 8 markets)
-  - `History`: Searchable list of all past analyses with expandable details
-  - `Statistics`: Signal distribution charts, mode breakdown, ratio bars
+- Contract-first API: OpenAPI spec → generated Zod schemas + React Query hooks via orval
+- News service uses RSS (Reuters, BBC, Al Jazeera, Fed, NYT) with 2-min cache + AI commentary per item
+- Weekend detection: different AI prompt path (analyst summary instead of trade signals)
+- Trading sessions computed purely from UTC clock + IANA timezone; refreshed every 60s
+- All signals, labels, and UI text are in English — no French strings remain
 
-### Backend (Express 5)
+## Product
 
-Key REST endpoints:
-- `POST /api/analysis/analyze` — SOLO chart analysis (single image, Belkhayate method)
-- `POST /api/analysis/octogone` — OCTOGONE inter-market analysis (two images, 8 markets)
-- `GET /api/analysis/history` — List past analyses
-- `GET /api/analysis/history/:id` — Single analysis record
-- `DELETE /api/analysis/history/:id` — Delete analysis
-- `GET /api/analysis/stats` — Signal statistics
+- **Live**: Upload TradingView screenshot (SOLO) or share two screens (OCTOGONE) for 8-market inter-correlation analysis
+- **History**: Searchable list of all past analyses with expandable details
+- **Statistics**: Signal distribution charts, mode breakdown, ratio bars
+- **News & Alerts**: Real-time macro/geopolitical news with AI-scored impact on GC/CL/ES/BTC/DX/ZN/HG/6J
+- **Seasonality**: Historical seasonal bias matrix for 8 assets with month-by-month reliability stars
+- **Sidebar**: Live trading session indicator (geo-detected timezone), month badge on Seasonality
 
-WebSocket endpoints (for real-time streaming, future use):
-- `WS /api/analysis/live` — SOLO streaming analysis
-- `WS /api/analysis/octogone` — OCTOGONE streaming analysis
+## Gotchas
 
-### AI Integration
-
-- **Model**: `gpt-5.2` with vision (via Replit AI integrations proxy)
-- **SOLO prompt**: 6-step Belkhayate algorithm — Energy → Direction → Pivots → Cross-confirmation → Trade plan → Synthesis
-- **OCTOGONE prompt**: 7-step inter-market analysis — Local per-market analysis → 3 proprietary vectors (I1/I2/I3) → Macro regime → Leader → Coherence → Lagging tentacles → Divergences → Best trade
-
-All AI signals in English: BUY / SELL / WAIT / NO_SIGNAL
-
-### Database (PostgreSQL via Drizzle ORM)
-
-Table: `analyses`
-- `id`, `signal`, `asset`, `timeframe`, `synthesis`, `raw_analysis`
-- `image_base64`, `energy_state`, `direction_trend`, `nearest_pivot`
-- `entry`, `stop_loss`, `tp1`, `tp2`, `mode` (SOLO/OCTOGONE), `session_id`
-- `created_at`
-
-## Key Files
-
-| File | Purpose |
-|------|---------|
-| `artifacts/api-server/src/lib/belkhayatePrompt.ts` | English SOLO analysis system prompt |
-| `artifacts/api-server/src/lib/octogonePrompt.ts` | English OCTOGONE 8-market prompt |
-| `artifacts/api-server/src/routes/analysis.ts` | All analysis REST routes |
-| `artifacts/api-server/src/lib/liveAnalysisWs.ts` | SOLO WebSocket handler |
-| `artifacts/api-server/src/lib/octogoneAnalysisWs.ts` | OCTOGONE WebSocket handler |
-| `artifacts/belkhayate-trader/src/pages/live.tsx` | Live analysis UI (SOLO + OCTOGONE) |
-| `artifacts/belkhayate-trader/src/pages/history.tsx` | Analysis history page |
-| `artifacts/belkhayate-trader/src/pages/stats.tsx` | Statistics dashboard |
-| `artifacts/belkhayate-trader/src/components/signal-badge.tsx` | Signal badge (BUY/SELL/WAIT) |
-| `artifacts/belkhayate-trader/src/components/analysis-result-card.tsx` | Full analysis result display |
-
-## Running Locally
-
-Both services start automatically via workflows:
-- API Server: `pnpm --filter @workspace/api-server run dev`
-- Frontend: `pnpm --filter @workspace/belkhayate-trader run dev`
-
-Database schema push: `pnpm --filter @workspace/db run push`
-Codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-## Environment Variables
-
-- `DATABASE_URL` — PostgreSQL connection string (auto-provisioned)
-- `AI_INTEGRATIONS_OPENAI_BASE_URL` — Replit AI proxy base URL
-- `AI_INTEGRATIONS_OPENAI_API_KEY` — Replit AI proxy key
-- `SESSION_SECRET` — Express session secret
-- `PORT` — Service port (injected by artifact runner)
-- `BASE_PATH` — Frontend base path (injected by artifact runner)
+- `fast-xml-parser` must be installed in `api-server` for RSS parsing
+- OpenAI import: `import { openai } from "@workspace/integrations-openai-ai-server"` (named export, not default)
+- Do not run `pnpm dev` at root — use workflow restart or `pnpm --filter` per package
+- News page first load can take 20–30s while AI processes all RSS items in parallel

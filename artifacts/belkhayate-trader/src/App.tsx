@@ -6,6 +6,8 @@ import { Layout } from "@/components/layout";
 import History from "@/pages/history";
 import Stats from "@/pages/stats";
 import Live from "@/pages/live";
+import Seasonality from "@/pages/seasonality";
+import NewsPage from "@/pages/news";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -25,6 +27,8 @@ function Router() {
         <Route path="/live" component={Live} />
         <Route path="/history" component={History} />
         <Route path="/stats" component={Stats} />
+        <Route path="/news" component={NewsPage} />
+        <Route path="/seasonality" component={Seasonality} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
