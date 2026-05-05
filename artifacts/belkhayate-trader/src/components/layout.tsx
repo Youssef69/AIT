@@ -2,6 +2,7 @@ import { Link, useLocation } from "wouter";
 import { History, BarChart3, Monitor, ChevronRight, CalendarDays, Newspaper } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TradingSessionBlock } from "@/components/TradingSessionBlock";
+import { EconomicCalendarWidget, ImminentAlertBanner } from "@/components/EconomicCalendarWidget";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -72,6 +73,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="mt-4 px-1">
             <TradingSessionBlock />
           </div>
+
+          {/* Economic Calendar Widget */}
+          <div className="mt-2 px-1">
+            <EconomicCalendarWidget />
+          </div>
         </div>
 
         <div className="p-4 border-t border-border shrink-0">
@@ -84,6 +90,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Main content */}
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/5 via-background to-background pointer-events-none" />
+        <ImminentAlertBanner />
         <div className="flex-1 overflow-y-auto relative z-10">
           {children}
         </div>
