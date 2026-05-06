@@ -175,9 +175,11 @@ router.delete("/analysis/history/:id", async (req, res): Promise<void> => {
 });
 
 router.post("/analysis/octogone", async (req, res): Promise<void> => {
-  const { frame1, frame2, marketsA, marketsB } = req.body as {
+  const { frame1, frame2, frame3, frame4, marketsA, marketsB } = req.body as {
     frame1?: string;
     frame2?: string;
+    frame3?: string;
+    frame4?: string;
     marketsA?: string[];
     marketsB?: string[];
   };
@@ -209,52 +211,81 @@ router.post("/analysis/octogone", async (req, res): Promise<void> => {
   const usedInA = new Set(rawA);
   const finalB = rawB.filter((m) => !usedInA.has(m));
 
-  const imageUrl1 = frame1.startsWith("data:") ? frame1 : `data:image/png;base64,${frame1}`;
-  const imageUrl2 = frame2.startsWith("data:") ? frame2 : `data:image/png;base64,${frame2}`;
+  const toUrl = (f: string) => f.startsWith("data:") ? f : `data:image/png;base64,${f}`;
+  const imageUrl1 = toUrl(frame1);
+  const imageUrl2 = toUrl(frame2);
 
   const fullSystem = `${OCTOGONE_SYSTEM_PROMPT}\n\nRespond ONLY with this valid JSON (no text before or after):\n${OCTOGONE_JSON_SCHEMA}`;
-  const userText = buildOctogoneUserText(rawA, finalB);
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-5.2",
-    max_completion_tokens: 3000,
-    messages: [
-      { role: "system", content: fullSystem },
-      {
-        role: "user",
-        content: [
-          { type: "text", text: `IMAGE 1 — Screen A (${rawA.join(", ")}):` },
-          { type: "image_url", image_url: { url: imageUrl1, detail: "high" } },
-          { type: "text", text: `IMAGE 2 — Screen B (${finalB.join(", ")}):` },
-          { type: "image_url", image_url: { url: imageUrl2, detail: "high" } },
-          { type: "text", text: userText },
-        ],
-      },
-    ],
-  });
+  function normaliseOctogoneResult(
+    parsed: Record<string, unknown>,
+    presentSet: Set<string>,
+  ): Record<string, unknown> {
+    const existing = parsed.markets ?? parsed.marches;
+    const markets: Record<string, unknown> =
+      existing !== null && typeof existing === "object" && !Array.isArray(existing)
+        ? (existing as Record<string, unknown>)
+        : {};
+    for (const ticker of ALL_MARKETS) {
+      if (!presentSet.has(ticker)) markets[ticker] = { ...INVALID_MARKET_STATE };
+      else if (!(ticker in markets)) markets[ticker] = { ...INVALID_MARKET_STATE };
+    }
+    parsed.markets = markets;
+    delete parsed.marches;
+    return parsed;
+  }
 
-  const rawContent = response.choices[0]?.message?.content ?? "";
+  async function runOctogoneCall(
+    imgA: string,
+    imgB: string,
+    mA: string[],
+    mB: string[],
+    timeframe: string,
+  ): Promise<Record<string, unknown>> {
+    const userText = buildOctogoneUserText(mA, mB, timeframe);
+    const response = await openai.chat.completions.create({
+      model: "gpt-5.2",
+      max_completion_tokens: 3000,
+      messages: [
+        { role: "system", content: fullSystem },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: `IMAGE 1 — Screen A (${mA.join(", ")}):` },
+            { type: "image_url", image_url: { url: imgA, detail: "high" } },
+            { type: "text", text: `IMAGE 2 — Screen B (${mB.join(", ")}):` },
+            { type: "image_url", image_url: { url: imgB, detail: "high" } },
+            { type: "text", text: userText },
+          ],
+        },
+      ],
+    });
+    const raw = response.choices[0]?.message?.content ?? "";
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    return JSON.parse(jsonMatch ? jsonMatch[0] : raw) as Record<string, unknown>;
+  }
+
+  const has1m = !!(frame3 && frame4);
+  const imageUrl3 = has1m ? toUrl(frame3!) : null;
+  const imageUrl4 = has1m ? toUrl(frame4!) : null;
+
   let parsed: Record<string, unknown>;
+  let parsed1m: Record<string, unknown> | null = null;
+
   try {
-    const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
-    parsed = JSON.parse(jsonMatch ? jsonMatch[0] : rawContent);
+    const calls: [Promise<Record<string, unknown>>, Promise<Record<string, unknown>> | null] = [
+      runOctogoneCall(imageUrl1, imageUrl2, rawA, finalB, "15-minute"),
+      has1m ? runOctogoneCall(imageUrl3!, imageUrl4!, rawA, finalB, "1-minute") : null,
+    ];
+    const [result15m, result1m] = await Promise.all(calls);
+    parsed = normaliseOctogoneResult(result15m, new Set([...rawA, ...finalB]));
+    if (result1m) {
+      parsed1m = normaliseOctogoneResult(result1m, new Set([...rawA, ...finalB]));
+    }
   } catch {
     res.status(500).json({ error: "Failed to parse AI response" });
     return;
   }
-
-  const presentSet = new Set([...rawA, ...finalB]);
-  const existing = parsed.markets ?? parsed.marches;
-  const markets: Record<string, unknown> =
-    existing !== null && typeof existing === "object" && !Array.isArray(existing)
-      ? (existing as Record<string, unknown>)
-      : {};
-  for (const ticker of ALL_MARKETS) {
-    if (!presentSet.has(ticker)) markets[ticker] = { ...INVALID_MARKET_STATE };
-    else if (!(ticker in markets)) markets[ticker] = { ...INVALID_MARKET_STATE };
-  }
-  parsed.markets = markets;
-  delete parsed.marches;
 
   const { randomUUID } = await import("crypto");
   const sessionId = randomUUID();
@@ -266,7 +297,7 @@ router.post("/analysis/octogone", async (req, res): Promise<void> => {
   await db.insert(analysesTable).values({
     signal: dbSignal,
     asset: (tradeFinal?.asset as string) ?? null,
-    timeframe: "30",
+    timeframe: has1m ? "15+1" : "15",
     synthesis: (tradeFinal?.logic as string) ?? `Octogone Analysis (${[...rawA, ...finalB].join(", ")})`,
     rawAnalysis: JSON.stringify(parsed),
     imageBase64: null,
@@ -281,7 +312,7 @@ router.post("/analysis/octogone", async (req, res): Promise<void> => {
     sessionId,
   });
 
-  res.json(parsed);
+  res.json({ ...parsed, breakdown1m: parsed1m });
 });
 
 router.get("/analysis/stats", async (_req, res): Promise<void> => {

@@ -153,9 +153,10 @@ export const OCTOGONE_JSON_SCHEMA = `{
   }
 }`;
 
-export function buildOctogoneUserText(marketsA: string[], marketsB: string[]): string {
+export function buildOctogoneUserText(marketsA: string[], marketsB: string[], timeframe?: string): string {
   const allPresent = [...marketsA, ...marketsB];
-  return `Apply the 7-step Octogone inter-market analysis.
+  const tfNote = timeframe ? `\nTIMEFRAME CONTEXT: All screens are on the ${timeframe} timeframe. Calibrate momentum and signal urgency accordingly.` : "";
+  return `Apply the 7-step Octogone inter-market analysis.${tfNote}
 PRESENT MARKETS on Screen A (${marketsA.join(", ")}): ${marketsA.join(", ")}
 PRESENT MARKETS on Screen B (${marketsB.join(", ")}): ${marketsB.join(", ")}
 ALL PRESENT MARKETS: ${allPresent.join(", ")}

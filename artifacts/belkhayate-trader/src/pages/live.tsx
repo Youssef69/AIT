@@ -37,7 +37,7 @@ interface OctogoneMarket {
   pivots?: { nearest_pivot: string; type: string };
 }
 
-interface OctogoneResult {
+interface OctogoneBlock {
   regime_macro: string;
   head_of_market: string;
   markets: Record<string, OctogoneMarket>;
@@ -51,6 +51,10 @@ interface OctogoneResult {
     tp2?: string;
     confidence?: number;
   };
+}
+
+interface OctogoneResult extends OctogoneBlock {
+  breakdown1m: OctogoneBlock | null;
 }
 
 async function captureScreenToBase64(): Promise<string> {
@@ -98,17 +102,27 @@ async function captureScreenToBase64(): Promise<string> {
 
 function DropZone({
   label,
+  sublabel,
   image,
   onImage,
   onClear,
+  accentColor = "primary",
 }: {
   label: string;
+  sublabel?: string;
   image: string | null;
   onImage: (base64: string) => void;
   onClear: () => void;
+  accentColor?: "primary" | "purple" | "cyan";
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [capturing, setCapturing] = useState(false);
+
+  const accent = {
+    primary: { border: "border-primary/40 hover:border-primary/70", bg: "bg-primary/5 hover:bg-primary/10", text: "text-primary" },
+    purple:  { border: "border-purple-500/40 hover:border-purple-500/70", bg: "bg-purple-500/5 hover:bg-purple-500/10", text: "text-purple-400" },
+    cyan:    { border: "border-cyan-500/40 hover:border-cyan-500/70", bg: "bg-cyan-500/5 hover:bg-cyan-500/10", text: "text-cyan-400" },
+  }[accentColor];
 
   const handleFile = useCallback((file: File) => {
     const reader = new FileReader();
@@ -142,13 +156,21 @@ function DropZone({
 
   return (
     <div className="space-y-2">
-      <div className="text-xs font-mono font-semibold text-muted-foreground uppercase">{label}</div>
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-mono font-bold text-muted-foreground uppercase">{label}</span>
+        {sublabel && (
+          <span className={cn("text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border border-current/20", accent.text)}>
+            {sublabel}
+          </span>
+        )}
+      </div>
+
       {image ? (
         <div className="relative group rounded-lg overflow-hidden border border-border">
           <img
             src={`data:image/png;base64,${image}`}
             alt="Chart"
-            className="w-full object-contain max-h-64"
+            className="w-full object-contain max-h-48"
           />
           <button
             onClick={onClear}
@@ -159,49 +181,41 @@ function DropZone({
         </div>
       ) : (
         <div className="space-y-2">
-          {/* Share Screen button */}
           <button
             onClick={handleShareScreen}
             disabled={capturing}
             className={cn(
-              "w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 border-primary/40 bg-primary/5 text-primary text-sm font-medium transition-colors",
-              capturing
-                ? "opacity-60 cursor-wait"
-                : "hover:border-primary/70 hover:bg-primary/10 cursor-pointer"
+              "w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border-2 text-sm font-medium transition-colors",
+              accent.border, accent.bg, accent.text,
+              capturing ? "opacity-60 cursor-wait" : "cursor-pointer"
             )}
           >
             {capturing ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Selecting screen…
-              </>
+              <><Loader2 className="w-4 h-4 animate-spin" />Selecting screen…</>
             ) : (
-              <>
-                <Monitor className="w-4 h-4" />
-                Share TradingView Screen
-              </>
+              <><Monitor className="w-4 h-4" />Share TradingView Screen</>
             )}
           </button>
 
-          {/* Divider */}
           <div className="flex items-center gap-2">
             <div className="flex-1 h-px bg-border" />
             <span className="text-xs text-muted-foreground/50 uppercase font-mono">or</span>
             <div className="flex-1 h-px bg-border" />
           </div>
 
-          {/* Upload zone */}
           <div
             onDrop={handleDrop}
             onDragOver={(e) => e.preventDefault()}
             onClick={() => inputRef.current?.click()}
-            className="border-2 border-dashed border-border rounded-lg p-6 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-colors"
+            className={cn(
+              "border-2 border-dashed border-border rounded-lg p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors hover:border-primary/50 hover:bg-primary/5"
+            )}
           >
-            <Upload className="w-6 h-6 text-muted-foreground" />
-            <div className="text-sm text-muted-foreground text-center">
+            <Upload className="w-5 h-5 text-muted-foreground" />
+            <div className="text-xs text-muted-foreground text-center">
               <span className="text-primary">Click to upload</span> or drag &amp; drop
             </div>
-            <div className="text-xs text-muted-foreground/60">PNG, JPG, WebP</div>
+            <div className="text-[10px] text-muted-foreground/60">PNG, JPG, WebP</div>
             <input
               ref={inputRef}
               type="file"
@@ -231,13 +245,12 @@ function MarketBadge({ ticker, data }: { ticker: string; data: OctogoneMarket | 
   }
 
   const signalColors: Record<string, string> = {
-    BUY: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
-    SELL: "text-red-400 bg-red-500/10 border-red-500/30",
-    WAIT: "text-amber-400 bg-amber-500/10 border-amber-500/30",
+    BUY:       "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
+    SELL:      "text-red-400 bg-red-500/10 border-red-500/30",
+    WAIT:      "text-amber-400 bg-amber-500/10 border-amber-500/30",
     NO_SIGNAL: "text-muted-foreground bg-muted/10 border-muted/30",
   };
-
-  const colorClass = signalColors[data.local_signal] ?? signalColors.NO_SIGNAL;
+  const colorClass = signalColors[data.local_signal] ?? signalColors.NO_SIGNAL!;
 
   return (
     <div className={cn("rounded-md border p-2", colorClass)}>
@@ -248,10 +261,112 @@ function MarketBadge({ ticker, data }: { ticker: string; data: OctogoneMarket | 
   );
 }
 
+function OctogoneSummaryCard({ result, label, accent }: {
+  result: OctogoneBlock;
+  label: string;
+  accent: "purple" | "cyan";
+}) {
+  const color = accent === "purple"
+    ? { border: "border-purple-500/20", bg: "bg-purple-500/5", text: "text-purple-300", muted: "text-purple-300/50", bar: "bg-purple-400", divider: "border-purple-400/30" }
+    : { border: "border-cyan-500/20", bg: "bg-cyan-500/5", text: "text-cyan-300", muted: "text-cyan-300/50", bar: "bg-cyan-400", divider: "border-cyan-400/30" };
+
+  return (
+    <div className={cn("rounded-lg border p-4 space-y-3", color.border, color.bg)}>
+      <div className="flex items-center justify-between mb-1">
+        <span className={cn("text-xs font-mono font-bold uppercase tracking-wider", color.text)}>{label}</span>
+        <span className={cn("text-xs font-mono", color.muted)}>
+          Regime: <span className={cn("font-bold", color.text)}>{result.regime_macro?.replace(/_/g, " ")}</span>
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <SignalBadge signal={result.trade_final?.decision || "NO_TRADE"} size="lg" />
+          {result.trade_final?.asset && (
+            <span className="text-sm font-mono font-semibold text-foreground">{result.trade_final.asset}</span>
+          )}
+        </div>
+        {result.head_of_market && (
+          <span className={cn("text-xs font-mono", color.muted)}>Leader: <span className={color.text}>{result.head_of_market}</span></span>
+        )}
+      </div>
+
+      {result.trade_final?.logic && (
+        <p className={cn("text-sm text-foreground/80 leading-relaxed border-l-2 pl-3", color.divider)}>
+          {result.trade_final.logic}
+        </p>
+      )}
+
+      {(result.trade_final?.entry || result.trade_final?.tp1) && (
+        <div className="grid grid-cols-4 gap-2">
+          {result.trade_final.entry && (
+            <div className="rounded-md bg-primary/10 border border-primary/20 p-2 text-center">
+              <div className="text-[9px] text-muted-foreground uppercase mb-1">Entry</div>
+              <div className="text-xs font-mono font-bold text-primary">{result.trade_final.entry}</div>
+            </div>
+          )}
+          {result.trade_final.stopLoss && (
+            <div className="rounded-md bg-red-500/10 border border-red-500/20 p-2 text-center">
+              <div className="text-[9px] text-muted-foreground uppercase mb-1">Stop</div>
+              <div className="text-xs font-mono font-bold text-red-400">{result.trade_final.stopLoss}</div>
+            </div>
+          )}
+          {result.trade_final.tp1 && (
+            <div className="rounded-md bg-emerald-500/10 border border-emerald-500/20 p-2 text-center">
+              <div className="text-[9px] text-muted-foreground uppercase mb-1">TP1</div>
+              <div className="text-xs font-mono font-bold text-emerald-400">{result.trade_final.tp1}</div>
+            </div>
+          )}
+          {result.trade_final.tp2 && (
+            <div className="rounded-md bg-emerald-500/10 border border-emerald-500/20 p-2 text-center">
+              <div className="text-[9px] text-muted-foreground uppercase mb-1">TP2</div>
+              <div className="text-xs font-mono font-bold text-emerald-400">{result.trade_final.tp2}</div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {result.trade_final?.confidence !== undefined && (
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Confidence:</span>
+          <div className="flex-1 h-1.5 bg-muted/30 rounded-full overflow-hidden max-w-40">
+            <div
+              className={cn("h-full rounded-full", color.bar)}
+              style={{ width: `${(result.trade_final.confidence ?? 0) * 100}%` }}
+            />
+          </div>
+          <span className={cn("text-xs font-mono", color.text)}>
+            {Math.round((result.trade_final.confidence ?? 0) * 100)}%
+          </span>
+        </div>
+      )}
+
+      <div>
+        <div className={cn("text-xs font-mono uppercase tracking-wider mb-2", color.muted)}>
+          Market Breakdown
+        </div>
+        <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+          {["ZN", "DX", "ES", "BTC", "CL", "GC", "HG", "6J"].map((ticker) => (
+            <MarketBadge key={ticker} ticker={ticker} data={result.markets?.[ticker]} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Live() {
   const [mode, setMode] = useState<Mode>("SOLO");
+
+  // SOLO
   const [image1, setImage1] = useState<string | null>(null);
-  const [image2, setImage2] = useState<string | null>(null);
+
+  // OCTOGONE: A (15m), A1 (1m), B (15m), B1 (1m)
+  const [imgA, setImgA]   = useState<string | null>(null);
+  const [imgA1, setImgA1] = useState<string | null>(null);
+  const [imgB, setImgB]   = useState<string | null>(null);
+  const [imgB1, setImgB1] = useState<string | null>(null);
+
   const [loading, setLoading] = useState(false);
   const [soloResult, setSoloResult] = useState<SoloResult | null>(null);
   const [octogoneResult, setOctogoneResult] = useState<OctogoneResult | null>(null);
@@ -270,12 +385,10 @@ export default function Live() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ imageBase64: image1, mode: "SOLO" }),
       });
-
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: "Server error" }));
         throw new Error(err.error || `HTTP ${res.status}`);
       }
-
       const data: SoloResult = await res.json();
       setSoloResult(data);
     } catch (err: unknown) {
@@ -288,28 +401,32 @@ export default function Live() {
   };
 
   const handleOctogoneAnalyze = async () => {
-    if (!image1 || !image2) return;
+    if (!imgA || !imgB) return;
     setLoading(true);
     setError(null);
     setOctogoneResult(null);
 
     try {
+      const body: Record<string, unknown> = {
+        frame1: imgA,
+        frame2: imgB,
+        marketsA: MARKETS_A,
+        marketsB: MARKETS_B,
+      };
+      if (imgA1 && imgB1) {
+        body.frame3 = imgA1;
+        body.frame4 = imgB1;
+      }
+
       const res = await fetch("/api/analysis/octogone", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          frame1: image1,
-          frame2: image2,
-          marketsA: MARKETS_A,
-          marketsB: MARKETS_B,
-        }),
+        body: JSON.stringify(body),
       });
-
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: "Server error" }));
         throw new Error(err.error || `HTTP ${res.status}`);
       }
-
       const data: OctogoneResult = await res.json();
       setOctogoneResult(data);
     } catch (err: unknown) {
@@ -321,19 +438,19 @@ export default function Live() {
     }
   };
 
-  const canAnalyze = mode === "SOLO" ? !!image1 : !!image1 && !!image2;
-
   const reset = () => {
     setImage1(null);
-    setImage2(null);
+    setImgA(null); setImgA1(null); setImgB(null); setImgB1(null);
     setSoloResult(null);
     setOctogoneResult(null);
     setError(null);
   };
 
+  const canAnalyzeOct = !!imgA && !!imgB;
+  const has1mScreens = !!imgA1 && !!imgB1;
+
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
-      {/* Page header */}
       <div>
         <h1 className="text-xl font-bold text-foreground">Live Analysis</h1>
         <p className="text-sm text-muted-foreground mt-1">
@@ -370,67 +487,116 @@ export default function Live() {
         </button>
       </div>
 
-      {/* Mode description */}
+      {/* OCTOGONE description */}
       {mode === "OCTOGONE" && (
         <div className="rounded-lg border border-purple-500/20 bg-purple-500/5 p-4 space-y-2">
           <p className="text-sm text-purple-300/80">
-            <span className="font-semibold text-purple-300">Octogone mode</span> — Inter-market analysis across 8 correlated assets using the Belkhayate method.
+            <span className="font-semibold text-purple-300">Octogone mode</span> — Inter-market analysis across 8 correlated assets.
+            Upload A + B for 15-min analysis, add A1 + B1 for an additional 1-min breakdown.
           </p>
-          <div className="flex flex-wrap gap-4 text-xs font-mono">
-            <div>
-              <span className="text-muted-foreground">Screen A: </span>
-              {MARKETS_A.map(m => <span key={m} className="ml-1 text-purple-300">{m}</span>)}
+          <div className="grid grid-cols-2 gap-3 text-xs font-mono">
+            <div className="space-y-1">
+              <div className="text-purple-300/60 uppercase tracking-wider text-[9px]">15-minute screens</div>
+              <div><span className="text-muted-foreground">Screen A: </span>{MARKETS_A.map(m => <span key={m} className="ml-1 text-purple-300">{m}</span>)}</div>
+              <div><span className="text-muted-foreground">Screen B: </span>{MARKETS_B.map(m => <span key={m} className="ml-1 text-purple-300">{m}</span>)}</div>
             </div>
-            <div>
-              <span className="text-muted-foreground">Screen B: </span>
-              {MARKETS_B.map(m => <span key={m} className="ml-1 text-purple-300">{m}</span>)}
+            <div className="space-y-1">
+              <div className="text-cyan-300/60 uppercase tracking-wider text-[9px]">1-minute screens (optional)</div>
+              <div><span className="text-muted-foreground">Screen A1: </span>{MARKETS_A.map(m => <span key={m} className="ml-1 text-cyan-300">{m}</span>)}</div>
+              <div><span className="text-muted-foreground">Screen B1: </span>{MARKETS_B.map(m => <span key={m} className="ml-1 text-cyan-300">{m}</span>)}</div>
             </div>
           </div>
-          <p className="text-xs text-purple-300/50">
-            Share your screen twice — once for Screen A markets, once for Screen B markets.
-          </p>
         </div>
       )}
 
       {/* Upload / capture area */}
-      <div className={cn("grid gap-4", mode === "OCTOGONE" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 max-w-xl")}>
-        <DropZone
-          label={mode === "OCTOGONE" ? "Screen A — DX, BTC, ZN, 6J" : "Chart Screenshot"}
-          image={image1}
-          onImage={setImage1}
-          onClear={() => setImage1(null)}
-        />
-        {mode === "OCTOGONE" && (
+      {mode === "SOLO" ? (
+        <div className="max-w-xl">
           <DropZone
-            label="Screen B — ES, CL, GC, HG"
-            image={image2}
-            onImage={setImage2}
-            onClear={() => setImage2(null)}
+            label="Chart Screenshot"
+            image={image1}
+            onImage={setImage1}
+            onClear={() => setImage1(null)}
+            accentColor="primary"
           />
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          {/* Left column: A + A1 */}
+          <div className="space-y-4">
+            <DropZone
+              label="Screen A"
+              sublabel="15 MIN — DX, BTC, ZN, 6J"
+              image={imgA}
+              onImage={setImgA}
+              onClear={() => setImgA(null)}
+              accentColor="purple"
+            />
+            <DropZone
+              label="Screen A1"
+              sublabel="1 MIN — DX, BTC, ZN, 6J"
+              image={imgA1}
+              onImage={setImgA1}
+              onClear={() => setImgA1(null)}
+              accentColor="cyan"
+            />
+          </div>
+
+          {/* Right column: B + B1 */}
+          <div className="space-y-4">
+            <DropZone
+              label="Screen B"
+              sublabel="15 MIN — ES, CL, GC, HG"
+              image={imgB}
+              onImage={setImgB}
+              onClear={() => setImgB(null)}
+              accentColor="purple"
+            />
+            <DropZone
+              label="Screen B1"
+              sublabel="1 MIN — ES, CL, GC, HG"
+              image={imgB1}
+              onImage={setImgB1}
+              onClear={() => setImgB1(null)}
+              accentColor="cyan"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 1-min status indicator */}
+      {mode === "OCTOGONE" && (imgA1 || imgB1) && !has1mScreens && (
+        <div className="flex items-center gap-2 text-xs font-mono text-amber-400/70">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-400/50" />
+          Add both A1 and B1 to enable 1-min breakdown analysis
+        </div>
+      )}
+      {mode === "OCTOGONE" && has1mScreens && (
+        <div className="flex items-center gap-2 text-xs font-mono text-cyan-400/70">
+          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+          1-min breakdown will be analyzed alongside the 15-min result
+        </div>
+      )}
 
       {/* Action buttons */}
       <div className="flex items-center gap-3">
         <Button
           onClick={mode === "SOLO" ? handleSoloAnalyze : handleOctogoneAnalyze}
-          disabled={!canAnalyze || loading}
+          disabled={mode === "SOLO" ? !image1 || loading : !canAnalyzeOct || loading}
           className={cn(
             "gap-2",
-            mode === "OCTOGONE" && !loading && canAnalyze
+            mode === "OCTOGONE" && !loading && canAnalyzeOct
               ? "bg-purple-600 hover:bg-purple-700 text-white border-purple-500"
               : ""
           )}
         >
           {loading ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Analyzing…
-            </>
+            <><Loader2 className="w-4 h-4 animate-spin" />Analyzing…</>
           ) : (
             <>
               Analyze
               {mode === "OCTOGONE" && " 8 Markets"}
+              {mode === "OCTOGONE" && has1mScreens && " + 1m"}
             </>
           )}
         </Button>
@@ -469,90 +635,24 @@ export default function Live() {
         />
       )}
 
-      {/* OCTOGONE result */}
+      {/* OCTOGONE results */}
       {octogoneResult && (
         <div className="space-y-4">
-          {/* Summary card */}
-          <div className="rounded-lg border border-purple-500/20 bg-purple-500/5 p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <SignalBadge signal={octogoneResult.trade_final?.decision || "NO_TRADE"} size="lg" />
-                {octogoneResult.trade_final?.asset && (
-                  <span className="text-sm font-mono font-semibold text-foreground">{octogoneResult.trade_final.asset}</span>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono text-muted-foreground">Regime:</span>
-                <span className="text-xs font-mono font-bold text-purple-300">
-                  {octogoneResult.regime_macro?.replace(/_/g, " ")}
-                </span>
-              </div>
-            </div>
-            {octogoneResult.trade_final?.logic && (
-              <p className="text-sm text-foreground/80 leading-relaxed border-l-2 border-purple-400/30 pl-3">
-                {octogoneResult.trade_final.logic}
-              </p>
-            )}
-            {(octogoneResult.trade_final?.entry || octogoneResult.trade_final?.tp1) && (
-              <div className="grid grid-cols-4 gap-2">
-                {octogoneResult.trade_final.entry && (
-                  <div className="rounded-md bg-primary/10 border border-primary/20 p-2 text-center">
-                    <div className="text-[9px] text-muted-foreground uppercase mb-1">Entry</div>
-                    <div className="text-xs font-mono font-bold text-primary">{octogoneResult.trade_final.entry}</div>
-                  </div>
-                )}
-                {octogoneResult.trade_final.stopLoss && (
-                  <div className="rounded-md bg-red-500/10 border border-red-500/20 p-2 text-center">
-                    <div className="text-[9px] text-muted-foreground uppercase mb-1">Stop</div>
-                    <div className="text-xs font-mono font-bold text-red-400">{octogoneResult.trade_final.stopLoss}</div>
-                  </div>
-                )}
-                {octogoneResult.trade_final.tp1 && (
-                  <div className="rounded-md bg-emerald-500/10 border border-emerald-500/20 p-2 text-center">
-                    <div className="text-[9px] text-muted-foreground uppercase mb-1">TP1</div>
-                    <div className="text-xs font-mono font-bold text-emerald-400">{octogoneResult.trade_final.tp1}</div>
-                  </div>
-                )}
-                {octogoneResult.trade_final.tp2 && (
-                  <div className="rounded-md bg-emerald-500/10 border border-emerald-500/20 p-2 text-center">
-                    <div className="text-[9px] text-muted-foreground uppercase mb-1">TP2</div>
-                    <div className="text-xs font-mono font-bold text-emerald-400">{octogoneResult.trade_final.tp2}</div>
-                  </div>
-                )}
-              </div>
-            )}
-            {octogoneResult.trade_final?.confidence !== undefined && (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">Confidence:</span>
-                <div className="flex-1 h-1.5 bg-muted/30 rounded-full overflow-hidden max-w-40">
-                  <div
-                    className="h-full bg-purple-400 rounded-full"
-                    style={{ width: `${(octogoneResult.trade_final.confidence ?? 0) * 100}%` }}
-                  />
-                </div>
-                <span className="text-xs font-mono text-purple-300">
-                  {Math.round((octogoneResult.trade_final.confidence ?? 0) * 100)}%
-                </span>
-              </div>
-            )}
-          </div>
+          {/* 15-min result */}
+          <OctogoneSummaryCard
+            result={octogoneResult}
+            label="15-min — Inter-market Analysis"
+            accent="purple"
+          />
 
-          {/* Markets grid */}
-          <div>
-            <div className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">
-              Market Breakdown
-              <span className="ml-2 text-muted-foreground/50">Leader: {octogoneResult.head_of_market}</span>
-            </div>
-            <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-              {["ZN", "DX", "ES", "BTC", "CL", "GC", "HG", "6J"].map((ticker) => (
-                <MarketBadge
-                  key={ticker}
-                  ticker={ticker}
-                  data={octogoneResult.markets?.[ticker]}
-                />
-              ))}
-            </div>
-          </div>
+          {/* 1-min breakdown (if available) */}
+          {octogoneResult.breakdown1m && (
+            <OctogoneSummaryCard
+              result={octogoneResult.breakdown1m}
+              label="1-min — Market Breakdown"
+              accent="cyan"
+            />
+          )}
         </div>
       )}
     </div>
